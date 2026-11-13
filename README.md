@@ -1,4 +1,4 @@
-# Control de tarjetas
+# Tarjetas y finanzas personales
 
 Aplicación en español para elegir un mes y ver cuánto corresponde pagar a cada persona, con desglose por tarjeta y compra. Incluye compras normales, MSI y recurrentes. Los totales son cargos previstos; no acreditan transferencias ni abonos de personas.
 
@@ -74,4 +74,7 @@ Marcar «Pagada al banco» conserva los cargos en el desglose y no inventa impor
 
 [Auditoría del 6 de noviembre de 2026](docs/AUDIT-2026-11-06.md): alcance, pruebas, límites y prioridades. La revisión detectó dos defectos reproducibles: renovación de sesión frente a cierre en otra pestaña y conservación de archivos antiguos dentro del directorio publicado. Ambos están corregidos en el fuente; requieren publicar el frontend actualizado. Ver [mejoras preparadas y tres propuestas de diseño](docs/MEJORAS.md). La auditoría original se conserva como registro de lo observado.
 
-Prioridad: publicar el diseño B en verde con las correcciones, mantener la restauración verificada y automatizar pruebas/publicación. Después, proponer ajustes de recurrentes por voz con revisión. Las cuentas individuales para consultar una deuda y las finanzas personales quedan para una etapa posterior.
+Prioridad: publicar el diseño B en verde con las correcciones, mantener la restauración verificada y automatizar pruebas/publicación. Después, proponer ajustes de recurrentes por voz con revisión. Las cuentas individuales para consultar una deuda quedan para una etapa posterior. Finanzas ya dispone de su primera versión de diagnóstico.
+## Finanzas personales y hogar
+
+La sección **Finanzas** incorpora ingresos de Alonso, gastos fuera de tarjetas, aportaciones al hogar de Alonso y Fabiola, clasificación de los cargos existentes y acuerdos de reparto. Fabiola no tiene un registro de finanzas personales. Muestra tu parte del mes, el ahorro, el fondo de emergencia y los saldos de débito capturados a mano. Incluye un respaldo independiente. Consulta [la guía de Finanzas](docs/FINANZAS.md).

@@ -103,6 +103,14 @@ export class CardCloud {
   connections(){return this.request('/rest/v1/rpc/ct_list_connections',{method:'POST',body:{}});}
   createConnection(profile){return this.request('/rest/v1/rpc/ct_create_connection',{method:'POST',body:{p_profile:profile}});}
   disconnect(id){return this.request('/rest/v1/rpc/ct_disconnect',{method:'POST',body:{p_id:id}});}
+  async loadFinances(){
+    try{const rows=await this.request('/rest/v1/ct_finances?select=payload,revision&limit=1');return rows[0]||null;}
+    catch(error){if(['PGRST205','42P01'].includes(error.code))throw new CloudError('Finanzas aún no está activada en la base de datos. Tus tarjetas siguen funcionando.',error.status,error.code);throw error;}
+  }
+  async saveFinances(payload,revision){
+    try{return await this.request('/rest/v1/rpc/ct_save_finances',{method:'POST',body:{p_payload:payload,p_revision:revision}});}
+    catch(error){if(error.code==='40001')throw new CloudError('Finanzas cambió en otro dispositivo. Cierra este formulario, pulsa Actualizar Finanzas y vuelve a intentar el cambio.',error.status,error.code);throw error;}
+  }
   async backupRpc(name,body={}){
     try{return await this.request('/rest/v1/rpc/'+name,{method:'POST',body});}
     catch(error){if(error.code==='PGRST202')throw new CloudError('La función de respaldos todavía no está activada en esta cuenta.',error.status,error.code);throw error;}

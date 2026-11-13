@@ -4,6 +4,14 @@ const config={url:'https://example.supabase.co',publishableKey:'sb_publishable_t
 function storage(){const values=new Map();return {getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};}
 const response=(value,status=200)=>new Response(JSON.stringify(value),{status});
 const session={access_token:'access',refresh_token:'refresh',expires_in:3600,user:{id:'owner',email:'owner@example.invalid'}};
+test('Finanzas usa la sesión del dueño y manda revisión para impedir sobrescrituras',async()=>{
+ const calls=[],payload={version:1,entries:[]};const client=new CardCloud(config,{storage:storage(),fetcher:async(url,options)=>{calls.push({url,options});return response(url.includes('/rpc/')?{payload,revision:2}:[{payload,revision:1}]);}});client.storeSession(session);
+ assert.equal((await client.loadFinances()).revision,1);assert.equal((await client.saveFinances(payload,1)).revision,2);assert.deepEqual(JSON.parse(calls[1].options.body),{p_payload:payload,p_revision:1});assert.equal(calls[1].options.headers.Authorization,'Bearer access');
+});
+test('Finanzas distingue falta de instalación y conflicto de revisión',async()=>{
+ const client=new CardCloud(config,{storage:storage(),fetcher:async(url)=>url.includes('/rpc/')?response({code:'40001',message:'conflict'},409):response({code:'PGRST205',message:'missing'},404)});client.storeSession(session);
+ await assert.rejects(client.loadFinances(),/Tarjetas|tarjetas/);await assert.rejects(client.saveFinances({},0),/otro dispositivo/);
+});
 test('La contraseña no se guarda; las consultas usan el token del usuario',async()=>{
  const store=storage(),calls=[];const client=new CardCloud(config,{storage:store,fetcher:async(url,options)=>{calls.push({url,options});return url.includes('/auth/')?response(session):response([]);}});
  await client.signIn(' owner@example.invalid ','password-not-stored');await client.load();
