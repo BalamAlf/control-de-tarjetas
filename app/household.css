@@ -8,3 +8,11 @@
 #finance-debit-error{color:#9a3c2f;font-size:14px;margin:0}
 #finance-debit-error:empty{display:none}
 #finance-debit-list .finance-line strong{overflow-wrap:anywhere}
+
+.finance-insight{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.finance-insight:last-child{border-bottom:0}
+.finance-insight p{margin:4px 0}
+.finance-insight summary{cursor:pointer;color:var(--ink);font-weight:600;padding:8px 0}
+.finance-insight ul{list-style:none;margin:0;padding:0}
+.finance-insight li{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.finance-insight li small{display:block}

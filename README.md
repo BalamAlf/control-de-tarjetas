@@ -28,7 +28,7 @@ Hay dos conectores independientes:
 | Tarjetas Reader | Consultar personas, tarjetas, compras, cuotas y resumen por mes/persona/tarjeta | Modificar compras o pagos |
 | Tarjetas Propuestas | Preparar compras normales o MSI y consultar su estado | Confirmarlas, cambiar recurrentes o registrar pagos al banco |
 
-El propietario revisa y confirma las propuestas en la página. Cada intención conserva un identificador para que repetir una petición no duplique la compra. Las propuestas vencen a los diez minutos. Los accesos de Polilla no caducan automáticamente y se pueden revocar desde **Accesos de Polilla**; sus tokens se muestran solo al generarlos.
+El propietario revisa y confirma las propuestas en la página. Cada intención conserva un identificador para que repetir una petición no duplique la compra. Las propuestas nuevas vencen a las 12 horas. Los accesos de Polilla no caducan automáticamente y se pueden revocar desde **Accesos de Polilla**; sus tokens se muestran solo al generarlos.
 
 Guía de conexión y ejemplos: [Muse / Polilla](docs/MUSE.md). Contratos técnicos: [lectura](docs/READER.md), [propuestas](docs/PROPOSALS.md), [accesos](docs/CONNECTIONS.md).
 

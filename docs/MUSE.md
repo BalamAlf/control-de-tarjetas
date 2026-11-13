@@ -32,7 +32,7 @@ El resumen de texto por WhatsApp ya fue confirmado por el propietario; no confun
 5. Bases de API: `https://<PROJECT_REF>.supabase.co/functions/v1/reader/v1` y `https://<PROJECT_REF>.supabase.co/functions/v1/proposals/v1`.
 6. Comprobar lectura con GET `/connection`. Para verificar permisos de propuestas sin crear una, consultar GET `/intents/<UUID-nuevo>`: un 404 `not_found` indica que ese identificador no existe después de autorizar la consulta; un 401/403 significa problema de acceso.
 
-Los tokens no son la clave publicable, contraseña, sesión del navegador ni clave administrativa de Supabase. No pegarlos en el chat, ejemplos, GitHub o capturas. Se muestran una sola vez. Revocarlos en la página si se pierden; no se recuperan. No hace falta renovarlos cada semana. Las propuestas, por separado, sí vencen a los diez minutos.
+Los tokens no son la clave publicable, contraseña, sesión del navegador ni clave administrativa de Supabase. No pegarlos en el chat, ejemplos, GitHub o capturas. Se muestran una sola vez. Revocarlos en la página si se pierden; no se recuperan. No hace falta renovarlos cada semana. Las propuestas, por separado, sí nuevas vencen a las 12 horas.
 
 ## Consulta por voz
 

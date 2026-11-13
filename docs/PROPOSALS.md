@@ -22,7 +22,7 @@ No se aceptan otros campos (en especial owner, confirmed o paid). El importe es 
 
 ## Permisos y acceso
 
-El conector de lectura actual conserva sus seis permisos y no puede proponer compras. Emitir una credencial DIFERENTE con proposals:read y proposals:write desde **Accesos de Polilla** con el perfil Propuestas (migración 008). Ver [Administrar accesos](CONNECTIONS.md). El token no caduca automáticamente; la propuesta mantiene su vigencia de diez minutos. La emisión administrativa ct_issue_reader sigue disponible para ensayos finitos. Usar un conector separado «Tarjetas Propuestas»; el conector lector sirve para resolver personas y tarjetas. Estos permisos no conceden confirmación, consulta directa de tablas o acceso a las funciones autenticadas del propietario.
+El conector de lectura actual conserva sus seis permisos y no puede proponer compras. Emitir una credencial DIFERENTE con proposals:read y proposals:write desde **Accesos de Polilla** con el perfil Propuestas (migración 008). Ver [Administrar accesos](CONNECTIONS.md). El token no caduca automáticamente; la propuesta mantiene su vigencia de 12 horas. La emisión administrativa ct_issue_reader sigue disponible para ensayos finitos. Usar un conector separado «Tarjetas Propuestas»; el conector lector sirve para resolver personas y tarjetas. Estos permisos no conceden confirmación, consulta directa de tablas o acceso a las funciones autenticadas del propietario.
 
 La ruta POST crea solo una propuesta y devuelve 201; un reintento devuelve 200 y el mismo registro. Antes de afirmar que se registró una compra, consultar status=committed y purchaseId. Un timeout deja el resultado desconocido; consultar por intención antes de repetir con la misma clave. Nunca generar otra clave para resolver un timeout.
 
@@ -30,7 +30,7 @@ La ruta POST crea solo una propuesta y devuelve 201; un reintento devuelve 200 y
 
 Propuestas de Polilla → Actualizar → Revisar → Confirmar y registrar compra o Cancelar propuesta. Se muestran concepto, persona, tarjeta, importe total, tipo, cuotas, última cuota y primer mes. La aprobación usa el JWT del propietario, proposalId, hash exacto y versión. El rol de servicio del agente no tiene EXECUTE sobre ct_decide_proposal; el Bearer delegado no es un JWT.
 
-La propuesta caduca a los diez minutos. No se aprueban propuestas expiradas, canceladas o que cambiaron de contexto por nombre/revisión/archivo de sus entidades. Si se necesita corregir algo, cancelar y crear una intención nueva. Una propuesta ya comprometida devuelve el resultado previo, sin repetir la compra.
+Las nuevas propuestas caducan a las 12 horas. No se aprueban propuestas expiradas, canceladas o que cambiaron de contexto por nombre/revisión/archivo de sus entidades. Si se necesita corregir algo, cancelar y crear una intención nueva. Una propuesta ya comprometida devuelve el resultado previo, sin repetir la compra.
 
 La confirmación, ct_save_purchase, vínculo con el registro creado y evento de auditoría se realizan en una transacción. Se mantiene el orden de bloqueo libro → propuesta para decisiones; propuestas nuevas autentican la clave y luego bloquean libro → propuesta. La vigencia se comprueba después de adquirir los bloqueos. No se confirma en nombre del usuario desde el agente.
 

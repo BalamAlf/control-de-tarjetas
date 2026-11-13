@@ -67,7 +67,7 @@ export function financeSummary(state,month,cardReport,view='personal'){
  const included=a=>a.scope==='personal'?view!=='household':a.scope==='household';
  const amountFor=(amount,a)=>view==='personal'?personalPart(amount,a):amount;
  const lines=[],unassigned=[];let confirmedIncome=0,plannedIncome=0,contributionAlonso=0,contributionFabiola=0;
- for(const p of cardReport.lines){const a=allocation(state,p);if(a.scope==='unassigned'){unassigned.push(p);continue;}if(!included(a))continue;const value=amountFor(p.value,a);if(!value)continue;lines.push({id:p.id,source:'card',description:p.description,value,fullValue:p.value,category:a.category,scope:a.scope,status:'planned',estimate:!!p.estimate,kind:p.kind,card:p.card,shareBps:a.shareBps});}
+ for(const p of cardReport.lines){const a=allocation(state,p);if(a.scope==='unassigned'){unassigned.push(p);continue;}if(!included(a))continue;const value=amountFor(p.value,a);if(!value)continue;lines.push({id:p.id,source:'card',description:p.description,value,fullValue:p.value,category:a.category,scope:a.scope,status:'planned',estimate:!!p.estimate,kind:p.kind,verifiedAmount:!p.estimate&&!!(p.snapshot||p.adjusted),singlePurchase:p.terms===1&&!!p.start,card:p.card,shareBps:a.shareBps});}
  for(const e of state.entries.filter(e=>!e.deleted&&e.date.startsWith(month))){
   if(fundMovement(e.category))continue;
   if(e.type==='expense'){if(included(e)){const value=amountFor(e.amountCents,e);if(value)lines.push({...e,source:'entry',value,fullValue:e.amountCents});}continue;}
@@ -80,6 +80,40 @@ export function financeSummary(state,month,cardReport,view='personal'){
  const coverage=state.coverage[month]||{income:false,expenses:false};
  return {lines,unassigned,total,confirmedExpense,plannedExpense:total-confirmedExpense,confirmedIncome,plannedIncome,margin:confirmedIncome-total,contributionAlonso,contributionFabiola,byCategory,coverage,complete:coverage.income&&coverage.expenses&&!!state.ownerPersonId&&!unassigned.length&&!cardReport.unknown.length&&!lines.some(p=>p.estimate||p.category==='uncategorized'),unknown:cardReport.unknown.length};
 }
+export function previousFinanceMonth(month){
+ if(!validMonth(month)||month==='1900-01')return null;
+ const [year,number]=month.split('-').map(Number);
+ return number===1?(year-1)+'-12':year+'-'+String(number-1).padStart(2,'0');
+}
+
+export function spendingInsights(current,previous){
+ const eligibleRecurring=line=>line.source==='card'&&line.kind==='recurring'&&line.verifiedAmount;
+ const priorRecurring=new Map(previous.filter(eligibleRecurring).map(line=>[line.id,line]));
+ const increases=[];
+ const groups=new Map();
+ for(const line of current){
+  if(eligibleRecurring(line)){
+   const prior=priorRecurring.get(line.id);
+   if(prior&&line.fullValue>prior.fullValue&&line.value>prior.value){
+    increases.push({kind:'increase',line,prior,total:line.value-prior.value});
+   }
+  }
+  const isPurchase=line.source==='card'?line.kind==='normal'&&line.singlePurchase:line.status==='confirmed';
+  if(!isPurchase||line.estimate||line.fullValue>30000||!['dining','shopping','other'].includes(line.category))continue;
+  if(!groups.has(line.category))groups.set(line.category,[]);
+  groups.get(line.category).push(line);
+ }
+ const groupsToReview=[];
+ for(const [category,lines] of groups){
+  const total=lines.reduce((sum,line)=>sum+line.value,0);
+  if(lines.length>=3&&total>=30000)groupsToReview.push({kind:'small',category,lines,total});
+ }
+ increases.sort((a,b)=>b.total-a.total);
+ groupsToReview.sort((a,b)=>b.total-a.total);
+ // Show both patterns when present, then keep the list short.
+ return [increases[0],groupsToReview[0],...[...increases.slice(1),...groupsToReview.slice(1)].sort((a,b)=>b.total-a.total)].filter(Boolean).slice(0,3);
+}
+
 export function financeBackup(state,ownerId){validateFinances(state);if(!ownerId)throw Error('Inicia sesión para respaldar Finanzas.');return {format:'ct-finances',version:1,ownerId,exportedAt:new Date().toISOString(),finances:state};}
 export function mergeFinanceBackup(state,backup,ownerId){
  validateFinances(state);if(!ownerId||!keys(backup,['format','version','ownerId','exportedAt','finances'])||backup.format!=='ct-finances'||backup.version!==1||backup.ownerId!==ownerId)throw Error('Elige un respaldo de Finanzas de esta misma cuenta.');validateFinances(backup.finances);

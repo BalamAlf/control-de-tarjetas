@@ -6,7 +6,7 @@ En la página, inicia sesión y abre **Accesos de Polilla**. La lista muestra el
 
 Para conectar de nuevo, elige **Lectura** o **Propuestas** y genera un token. Copia solamente el valor en la página segura del conector correspondiente. Solo se muestra en ese momento, se oculta al cerrar y no se guarda en el navegador. El servidor conserva únicamente su huella. Si lo pierdes, revoca ese acceso y genera otro; no se puede recuperar el anterior. No lo pegues en chats, documentos ni GitHub.
 
-**Revocar acceso** lo desactiva en las siguientes peticiones; no borra compras ni cancela propuestas ya creadas. Las propuestas conservan su vigencia de 10 minutos y requieren confirmación en la página. Como máximo se permiten diez accesos activos por cuenta. La creación se serializa por cuenta para evitar superar ese límite con solicitudes simultáneas.
+**Revocar acceso** lo desactiva en las siguientes peticiones; no borra compras ni cancela propuestas ya creadas. Las propuestas nuevas tienen una vigencia de 12 horas y requieren confirmación en la página. Como máximo se permiten diez accesos activos por cuenta. La creación se serializa por cuenta para evitar superar ese límite con solicitudes simultáneas.
 
 La migración `008_connections.sql` habilita esta administración. La emisión administrativa permite mantener duraciones finitas para ensayos; el perfil de la página emite sin caducidad. La migración no convierte ni reactiva credenciales anteriores por sí sola. Para conservar los accesos reales ya conectados, se elimina únicamente la caducidad de los dos accesos activos y vigentes, con sus perfiles exactos. No cambia tokens, huellas ni permisos y no reactiva accesos revocados o vencidos.
 
