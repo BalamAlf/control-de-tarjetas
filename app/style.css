@@ -21,3 +21,4 @@
   #pending td:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
   #pending button { min-height: 44px; }
 }
+#card-movements-dialog{width:min(760px,calc(100vw - 24px));max-height:90dvh;overflow:auto}#card-movements-content section{margin:22px 0}#card-movements-content .section-line{display:flex;justify-content:space-between;gap:12px;align-items:center}#card-movements-content h3{overflow-wrap:anywhere}#card-movements-content details{margin-top:18px}.card-movements-total{font-size:28px;font-weight:700;margin:12px 0}
