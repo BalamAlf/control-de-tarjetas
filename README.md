@@ -17,6 +17,14 @@ Aplicación en español para elegir un mes y ver cuánto corresponde pagar a cad
 - Acceso privado y sincronización con Supabase.
 - Acceso rápido desde iPhone con `?nuevo=1`: abre Nueva compra después de iniciar sesión; no guarda automáticamente.
 
+## Movimientos del mes por tarjeta
+
+En **Tarjetas**, selecciona **Ver movimientos** en la tarjeta que quieras consultar. La vista usa el mes elegido en la cabecera y muestra el total y los cargos agrupados por persona, con concepto e importe.
+
+Las secciones desplegables reúnen los cargos que no aplican ese mes y los pendientes de revisar. Sus importes quedan fuera del total incluido. Para meses sin historial confirmado, la pantalla indica que falta información.
+
+La verificación cubre totales, personas, cambio de mes y pantalla móvil. Publicar el frontend actualizado en Netlify activa la función en el sitio.
+
 ## Conexión con Muse / Polilla y WhatsApp
 
 **La aplicación puede conectarse con Muse, mediante Polilla.** El propietario confirmó que las consultas y el registro de una compra, tras su revisión, funcionan desde WhatsApp a través de Polilla. No es un bot de WhatsApp alojado en este repositorio: el canal de voz/mensajería y la interpretación los aporta Muse.
@@ -39,14 +47,6 @@ Requiere Node.js moderno (Netlify está configurado con Node 22). `npm run dev` 
 `npm run build` genera `dist`. Netlify publica esa carpeta, según `netlify.toml`; también puede cargarse el ZIP de publicación preparado localmente. Los datos se consultan con la sesión autenticada. `app/config.js` contiene únicamente configuración publicable; las claves administrativas pertenecen al servidor.
 
 La copia pública no incluye Excel, compras privadas, tokens ni respaldos. La vista local del propietario usa `data/base.json`, excluido de Git. Una instalación nueva necesita configurar su propio proyecto y su propia primera importación.
-
-## Acceso a Netlify
-
-Si aparece **“This email is already in use”** al entrar con Google, usa **Log in** con el correo y la contraseña de la cuenta existente. Si hace falta recuperar el acceso, elige **Forgot password** y completa el restablecimiento desde el correo recibido.
-
-Después de iniciar sesión, abre **Settings → Connected accounts** y conecta Google a esa misma cuenta. Comprueba que aparezca el equipo que contiene el proyecto antes de publicar el ZIP.
-
-Este procedimiento documenta la recuperación de acceso. La vinculación de Google debe completarla el titular dentro de Netlify.
 
 ## Respaldos y recuperación
 
