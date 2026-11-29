@@ -32,13 +32,14 @@ function openPayment(person,card=''){$('#payment-feedback').textContent='';$('#p
 function name(id,items){const item=items.find(p=>p.id===id);return item?(items===data.cards?cardLabel(item):item.name):id;}
 function table(target,headers,rows){$(target).innerHTML='<thead><tr>'+headers.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('')+'</tbody>';}
 function render(){
+ if(document.querySelector('#card-movements-dialog')?.open)renderCardMovements();
  if(!data)return;
  const month=$('#month').value;if(!month)return;
  const result=report(data,month,added),historical=month<data.baseline&&!result.isSnapshot;const banks=bankPeriod(data,month,result);const bankByCard=new Map(banks.map(b=>[b.card,b]));const recurringTotal=result.lines.filter(p=>p.kind==='recurring').reduce((s,p)=>s+p.value,0);const newNormalTotal=result.lines.filter(p=>p.kind==='normal').reduce((s,p)=>s+p.value,0);
  $('#total').textContent=historical?'No determinado':money(result.total);
  $('#scheduled-total').textContent=historical?'Sin determinar':money(result.total-recurringTotal);
  $('#recurring-total').textContent=historical?'Sin determinar':money(recurringTotal);
- $('#card-totals').innerHTML=data.cards.map((card,i)=>{const total=[...result.cells].reduce((s,[k,v])=>s+(k.split('|')[1]===card.id?v:0),0);return `<article class="bank-tile" data-color="${i%4}"><div class="bank-heading"><span class="bank-symbol" aria-hidden="true">${esc(cardLabel(card).slice(0,1))}</span><span>${esc(cardLabel(card))}</span></div><strong>${historical?'Sin determinar':money(total)}</strong><span class="tile-caption ${bankByCard.get(card.id)?.status==='pending'?'bank-pending':''}">${bankByCard.get(card.id)?.status==='pending'?'Pendiente al banco':bankByCard.get(card.id)?.status==='paid'?'Pagada al banco':bankByCard.get(card.id)?.status==='review'?'Pago por confirmar':'Previsto este mes'}</span>${!historical&&mode==='cloud'?`<button type="button" class="secondary" data-review-cut="${esc(card.id)}">Revisar corte</button>`:''}${!historical?`<button type="button" class="secondary bank-status-button" data-bank-card="${esc(card.id)}" aria-label="${bankByCard.get(card.id)?.status==='paid'?'Dejar pendiente':'Marcar pagada al banco'} ${esc(cardLabel(card))}">${bankByCard.get(card.id)?.status==='paid'?'Dejar pendiente':'Marcar pagada al banco'}</button>`:''}</article>`;}).join('');
+ $('#card-totals').innerHTML=data.cards.map((card,i)=>{const total=[...result.cells].reduce((s,[k,v])=>s+(k.split('|')[1]===card.id?v:0),0);return `<article class="bank-tile" data-color="${i%4}"><div class="bank-heading"><span class="bank-symbol" aria-hidden="true">${esc(cardLabel(card).slice(0,1))}</span><span>${esc(cardLabel(card))}</span></div><strong>${historical?'Sin determinar':money(total)}</strong><span class="tile-caption ${bankByCard.get(card.id)?.status==='pending'?'bank-pending':''}">${bankByCard.get(card.id)?.status==='pending'?'Pendiente al banco':bankByCard.get(card.id)?.status==='paid'?'Pagada al banco':bankByCard.get(card.id)?.status==='review'?'Pago por confirmar':'Previsto este mes'}</span><button type="button" class="secondary" data-card-movements="${esc(card.id)}">Ver movimientos</button>${!historical&&mode==='cloud'?`<button type="button" class="secondary" data-review-cut="${esc(card.id)}">Revisar corte</button>`:''}${!historical?`<button type="button" class="secondary bank-status-button" data-bank-card="${esc(card.id)}" aria-label="${bankByCard.get(card.id)?.status==='paid'?'Dejar pendiente':'Marcar pagada al banco'} ${esc(cardLabel(card))}">${bankByCard.get(card.id)?.status==='paid'?'Dejar pendiente':'Marcar pagada al banco'}</button>`:''}</article>`;}).join('');
  const monthLabel=new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
  $('#total-label').textContent=(result.isSnapshot?'Cargos del mes · ':'Total previsto · ')+monthLabel; if(result.adjustmentCount)$('#notice').dataset.adjusted='true';else delete $('#notice').dataset.adjusted;
  $('#scheduled-label').textContent='Compras y MSI';
@@ -178,6 +179,8 @@ $('#import-local').onclick=async()=>{
 };
 $('#sign-out').onclick=async()=>{
  $('#cut-review-dialog')?.close();
+ $('#card-movements-dialog')?.close();
+ if($('#card-movements-content'))$('#card-movements-content').textContent='';
  financesUI.clear();
  try{await cloud.signOut();}catch{accountMessage('La sesión de este dispositivo se cerró.');}
  financesUI.clear();backupUI?.clear();clearInlinePeople();clearConnections();clearProposals();if($('#entity-dialog').open)$('#entity-dialog').close();if($('#directory-dialog').open)$('#directory-dialog').close();$('#directory-list').innerHTML='';if($('#bank-status-dialog').open)$('#bank-status-dialog').close();if($('#share-dialog').open)$('#share-dialog').close();clearSharedImage();mode='local';data=undefined;added=[];document.body.classList.remove('cloud-mode');
@@ -188,6 +191,8 @@ $('#sign-out').onclick=async()=>{
 window.addEventListener('storage',async event=>{
  if(event.key!==cloud.sessionKey||mode!=='cloud'||cloud.session()?.user?.id===cloudOwner)return;
  $('#cut-review-dialog')?.close();
+ $('#card-movements-dialog')?.close();
+ if($('#card-movements-content'))$('#card-movements-content').textContent='';
  data=undefined;added=[];mode='local';document.body.classList.remove('cloud-mode');$('#main-content').hidden=true;$('#new').disabled=true;$('#export').disabled=true;
  for(const id of ['matrix','details','purchases','pending','card-totals','mobile-people','payment-lines'])$('#'+id).innerHTML='';
  $('#total').textContent='—';$('#scheduled-total').textContent='—';$('#recurring-total').textContent='—';$('#connection-status').textContent='Acceso actualizado';
@@ -468,3 +473,47 @@ $('#organize-open').onclick=()=>{if(!data){$('#account-open').click();return;}$(
 $('#organize-dialog').addEventListener('click',e=>{if(e.target.closest('[data-close-menu]'))$('#organize-dialog').close();},true);
 
 backupUI=setupBackupUI({cloud,getLocal:()=>({data,added,owner:cloudOwner}),onRestored:async()=>{if(!await loadCloud())throw Error('Actualiza Mi cuenta para cargar los datos restaurados.');}});
+
+const movementsDialog=document.createElement('dialog');
+movementsDialog.id='card-movements-dialog';
+movementsDialog.setAttribute('aria-labelledby','card-movements-title');
+movementsDialog.innerHTML='<div class="dialog-head"><h2 id="card-movements-title">Movimientos de tarjeta</h2><button type="button" class="secondary" id="card-movements-close">Cerrar</button></div><div id="card-movements-content"></div>';
+document.body.append(movementsDialog);
+let movementsCard=null;
+
+function renderCardMovements(){
+ const card=data?.cards.find(item=>item.id===movementsCard);
+ if(!card){movementsDialog.close();return;}
+ const month=$('#month').value;
+ const result=report(data,month,added);
+ const included=result.lines.filter(item=>item.card===card.id);
+ const omitted=result.skipped.filter(item=>item.card===card.id);
+ const unknown=result.unknown.filter(item=>item.card===card.id);
+ const historical=month<data.baseline&&!result.isSnapshot;
+ const label=new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T12:00:00Z'));
+ $('#card-movements-title').textContent=cardLabel(card)+' · '+label;
+ const row=item=>{
+  const kind=item.kind==='msi'?'MSI':item.kind==='recurring'?'Recurrente':'Compra o cuota';
+  return '<article class="payment-line"><div><h3>'+esc(item.description)+'</h3><p>'+kind+'</p>'+(item.estimate?'<small>Importe de referencia por confirmar</small>':'')+'</div><strong>'+money(item.value)+'</strong></article>';
+ };
+ const totals=new Map();
+ for(const item of included)totals.set(item.person,(totals.get(item.person)||0)+item.value);
+ const byPerson=[...totals].sort((a,b)=>name(a[0],data.people).localeCompare(name(b[0],data.people),'es'));
+ let html='<p class="section-help">'+included.length+' cargos incluidos</p><p class="card-movements-total">'+(historical?'Sin determinar':money(included.reduce((sum,item)=>sum+item.value,0)))+'</p>';
+ if(historical)html+='<p>Falta historial confirmado para reconstruir este mes.</p>';
+ html+=byPerson.map(([person,total])=>'<section><div class="section-line"><h3>'+esc(name(person,data.people))+'</h3><strong>'+money(total)+'</strong></div>'+included.filter(item=>item.person===person).map(row).join('')+'</section>').join('');
+ if(!included.length&&!historical)html+='<p>No hay cargos incluidos en este mes.</p>';
+ if(omitted.length)html+='<details><summary>No aplican este mes ('+omitted.length+')</summary>'+omitted.map(item=>'<p>'+esc(item.description)+' · '+esc(name(item.person,data.people))+'</p>').join('')+'</details>';
+ if(unknown.length)html+='<details><summary>Por revisar ('+unknown.length+')</summary>'+unknown.map(item=>'<p>'+esc(item.description)+' · '+esc(name(item.person,data.people))+'</p>').join('')+'</details>';
+ $('#card-movements-content').innerHTML=html;
+}
+$('#card-movements-close').onclick=()=>movementsDialog.close();
+$('#card-totals').addEventListener('click',event=>{
+ const button=event.target.closest('[data-card-movements]');
+ if(!button)return;
+ movementsCard=button.dataset.cardMovements;
+ renderCardMovements();
+ movementsDialog.showModal();
+});
+
+
