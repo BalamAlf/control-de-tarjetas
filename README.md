@@ -40,6 +40,14 @@ Requiere Node.js moderno (Netlify está configurado con Node 22). `npm run dev` 
 
 La copia pública no incluye Excel, compras privadas, tokens ni respaldos. La vista local del propietario usa `data/base.json`, excluido de Git. Una instalación nueva necesita configurar su propio proyecto y su propia primera importación.
 
+## Acceso a Netlify
+
+Si aparece **“This email is already in use”** al entrar con Google, usa **Log in** con el correo y la contraseña de la cuenta existente. Si hace falta recuperar el acceso, elige **Forgot password** y completa el restablecimiento desde el correo recibido.
+
+Después de iniciar sesión, abre **Settings → Connected accounts** y conecta Google a esa misma cuenta. Comprueba que aparezca el equipo que contiene el proyecto antes de publicar el ZIP.
+
+Este procedimiento documenta la recuperación de acceso. La vinculación de Google debe completarla el titular dentro de Netlify.
+
 ## Respaldos y recuperación
 
 **Organizar → Respaldos** reúne descarga y restauración con vista previa. Recupera faltantes sin cambiar los valores actuales; permite recuperar valores anteriores con confirmación explícita. Conserva compras posteriores y guarda una copia anterior. Compatible con respaldos antiguos. [Guía y límites](docs/BACKUPS.md).
