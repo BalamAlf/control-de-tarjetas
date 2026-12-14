@@ -40,6 +40,14 @@ El propietario revisa y confirma las propuestas en la página. Cada intención c
 
 Guía de conexión y ejemplos: [Muse / Polilla](docs/MUSE.md). Contratos técnicos: [lectura](docs/READER.md), [propuestas](docs/PROPOSALS.md), [accesos](docs/CONNECTIONS.md).
 
+## APIs de Finanzas y corrección de MSI
+
+La API de Finanzas permite consultar resúmenes y categorías. El nuevo conector de edición permite consultar movimientos, registrar o corregir ingresos y gastos personales, depósitos y retiros de fondos, y actualizar saldos de débito. Cada asistente utiliza su propio Bearer revocable. Las escrituras incluyen revisión esperada e Idempotency-Key para evitar duplicados y sobrescrituras.
+
+En Compras y en el detalle del pago, **Recorrer MSI** permite elegir el primer mes correcto y revisar la fecha final. Desplaza el calendario completo y los ajustes mensuales de la compra conservando sus importes.
+
+[Contrato y ejemplos de las APIs](docs/FINANCE-API.md) · [OpenAPI](docs/finance-openapi.json). Las APIs funcionan en Supabase. El nuevo botón requiere publicar el frontend en Netlify.
+
 ## Ejecutar y publicar
 
 Requiere Node.js moderno (Netlify está configurado con Node 22). `npm run dev` abre la vista local en `http://127.0.0.1:4173`. `npm test` ejecuta los tests disponibles en el checkout. En una copia pública se usan datos ficticios; algunas regresiones privadas permanecen solo en la computadora del propietario.

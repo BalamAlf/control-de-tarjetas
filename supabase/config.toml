@@ -3,3 +3,9 @@ verify_jwt = false
 
 [functions.proposals]
 verify_jwt = false
+
+[functions.finances-reader]
+verify_jwt = false
+
+[functions.finances-manage]
+verify_jwt = false

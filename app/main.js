@@ -255,20 +255,27 @@ $('#month-adjust-reset').onclick=async()=>{if(!editContext||monthSaving)return;t
 
 function managementActions(p,all=false){
  const c=data.purchaseControls?.[p.id];
- return `<div class="month-line-actions">${c?.deleted?`<button type="button" class="secondary" data-manage="restore" data-id="${esc(p.id)}">Restaurar de papelera</button>`:`${p.msi&&p.terms>1&&mode==='cloud'?`<button type="button" class="secondary" data-manage="installment" data-id="${esc(p.id)}">Editar mensualidad</button>`:''}${p.recurring?`<button type="button" class="secondary" data-manage="${c?.endMonth?'resume':'end'}" data-id="${esc(p.id)}">${c?.endMonth?'Reactivar recurrente':'Finalizar recurrente'}</button>`:''}<button type="button" class="subtle" data-manage="delete" data-id="${esc(p.id)}">Eliminar compra</button>`}</div>`;
+ return `<div class="month-line-actions">${c?.deleted?`<button type="button" class="secondary" data-manage="restore" data-id="${esc(p.id)}">Restaurar de papelera</button>`:`${p.msi&&p.terms>1&&mode==='cloud'?`<button type="button" class="secondary" data-manage="installment" data-id="${esc(p.id)}">Editar mensualidad</button><button type="button" class="secondary" data-manage="shift" data-id="${esc(p.id)}">Recorrer MSI</button>`:''}${p.recurring?`<button type="button" class="secondary" data-manage="${c?.endMonth?'resume':'end'}" data-id="${esc(p.id)}">${c?.endMonth?'Reactivar recurrente':'Finalizar recurrente'}</button>`:''}<button type="button" class="subtle" data-manage="delete" data-id="${esc(p.id)}">Eliminar compra</button>`}</div>`;
 }
 let manageContext=null;
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-manage]');if(!b||monthSaving)return;
  const p=[...data.purchases,...added].find(x=>x.id===b.dataset.id);if(!p)return;
  manageContext={id:p.id,action:b.dataset.manage,purchase:p};
- $('#manage-title').textContent=({assign:'Asignar a un mes',installment:'Editar mensualidad',end:'Finalizar recurrente',resume:'Reactivar recurrente',delete:'Eliminar compra',restore:'Restaurar compra'})[b.dataset.manage];
+ $('#manage-title').textContent=({assign:'Asignar a un mes',installment:'Editar mensualidad',shift:'Recorrer MSI',end:'Finalizar recurrente',resume:'Reactivar recurrente',delete:'Eliminar compra',restore:'Restaurar compra'})[b.dataset.manage];
  $('#manage-concept').textContent=p.description+' · '+name(p.person,data.people)+' · '+name(p.card,data.cards);
- $('#manage-month').min=b.dataset.manage==='assign'?(sourceMonth(data)||data.baseline):'';const installment=b.dataset.manage==='installment';$('#manage-month-label').hidden=!installment&&!['end','assign'].includes(b.dataset.manage);$('#manage-month-label').firstChild.textContent=installment?'Mes de referencia':b.dataset.manage==='assign'?'Mes de pago':'Primer mes en que ya no aplica';$('#manage-sequence-label').hidden=!installment;$('#manage-sequence').disabled=!installment;$('#manage-sequence').max=p.terms;$('#manage-sequence').value='';$('#manage-month').value=$('#payment-dialog').open?$('#payment-month').value:$('#month').value;
+ $('#manage-month').min=b.dataset.manage==='assign'?(sourceMonth(data)||data.baseline):'';const installment=b.dataset.manage==='installment';$('#manage-month-label').hidden=!installment&&!['end','assign','shift'].includes(b.dataset.manage);$('#manage-month-label').firstChild.textContent=installment?'Mes de referencia':b.dataset.manage==='shift'?'Primer mes correcto de pago':b.dataset.manage==='assign'?'Mes de pago':'Primer mes en que ya no aplica';$('#manage-sequence-label').hidden=!installment;$('#manage-sequence').disabled=!installment;$('#manage-sequence').max=p.terms;$('#manage-sequence').value='';$('#manage-month').value=$('#payment-dialog').open?$('#payment-month').value:$('#month').value;
  $('#manage-note').textContent=({assign:`Se incluirán ${money(cents(p.installment))} en el mes elegido.`,installment:`Indica qué cuota de ${p.terms} corresponde al mes elegido. El calendario se ajustará a esa referencia.`,end:'No se incluirá desde el mes que elijas. Los meses anteriores conservan sus cargos.',resume:'Se quitará la fecha de finalización y volverá a aplicarse la programación original.',delete:'Se excluirá de TODOS los meses. Se guardará en la papelera de Compras para poder restaurarla. No registra ni cancela pagos al banco.',restore:'Volverá a incluirse con sus importes y ajustes guardados. Se conserva cualquier fecha de finalización previa.'})[b.dataset.manage];
- $('#manage-error').textContent='';updateAssignmentPreview();$('#manage-dialog').showModal();
+ if(b.dataset.manage==='shift'&&p.start)$('#manage-month').value=p.start;$('#manage-error').textContent='';updateAssignmentPreview();$('#manage-dialog').showModal();
 });
 function updateAssignmentPreview(){
+ if(manageContext?.action==='shift'){
+  const month=$('#manage-month').value,p=manageContext.purchase;
+  if(!/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(month))return;
+  const last=new Date(month+'-01T12:00:00Z');last.setUTCMonth(last.getUTCMonth()+p.terms-1);
+  $('#manage-note').textContent='Nuevo calendario completo: '+formatMonth(month)+' a '+formatMonth(last.toISOString().slice(0,7))+'. '+p.terms+' cuotas. Cuota habitual '+money(cents(p.installment))+'; última '+money(cents(p.lastInstallment))+'. Los ajustes de esta compra se recorren junto con sus meses.';
+  return;
+ }
  if(manageContext?.action!=='assign')return;
  const month=$('#manage-month').value,p=manageContext.purchase;
  if(!month)return;
@@ -282,9 +289,18 @@ $('#manage-close').onclick=()=>$('#manage-dialog').close();
 $('#manage-form').onsubmit=async e=>{
  e.preventDefault();if(!manageContext||monthSaving)return;
  const {id,action,purchase}=manageContext,month=$('#manage-month').value;
- if(['end','assign'].includes(action)&&!/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(month)){$('#manage-error').textContent='Selecciona un mes válido.';return;}
+ if(['end','assign','shift'].includes(action)&&!/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(month)){$('#manage-error').textContent='Selecciona un mes válido.';return;}
  monthSaving=true;$('#manage-save').disabled=true;
  try{
+  if(action==='shift'){
+   const saved=await cloud.request('/rest/v1/rpc/ct_shift_msi',{method:'POST',body:{p_expected:purchase,p_start:month}});
+   if(saved.purchase?.id!==id||saved.purchase.start!==month)throw Error('Actualiza para comprobar el calendario guardado.');
+   data={...data,purchases:data.purchases.filter(p=>p.id!==id),monthAdjustments:saved.monthAdjustments};
+   added=[...added.filter(p=>p.id!==id),saved.purchase];
+   $('#month').value=month;
+   if($('#payment-dialog').open)$('#payment-month').value=month;
+   render();if($('#payment-dialog').open)renderPayment();$('#manage-dialog').close();manageContext=null;return;
+  }
   if(action==='assign'){
    const saved=await cloud.request('/rest/v1/rpc/ct_assign_review_month',{method:'POST',body:{p_expected:purchase,p_month:month}});
    if(saved.id!==id||saved.start!==month)throw Error('Actualiza la página para comprobar el mes guardado.');
@@ -515,5 +531,4 @@ $('#card-totals').addEventListener('click',event=>{
  renderCardMovements();
  movementsDialog.showModal();
 });
-
 
