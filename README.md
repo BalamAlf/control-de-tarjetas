@@ -2,6 +2,20 @@
 
 Aplicación en español para elegir un mes y ver cuánto corresponde pagar a cada persona, con desglose por tarjeta y compra. Incluye compras normales, MSI y recurrentes. Los totales son cargos previstos; no acreditan transferencias ni abonos de personas.
 
+[Guía visual paso a paso](docs/GUIA-VISUAL.md) · [APIs de Finanzas](docs/FINANCE-API.md) · [OpenAPI](docs/finance-openapi.json)
+
+Las capturas siguientes y las de la guía se generaron con datos ficticios del código actual.
+
+![Vista de Personas y detalle por tarjeta](docs/images/guia/01-personas.webp)
+
+## Empezar
+
+1. Inicia sesión y elige el mes en la cabecera.
+2. Abre **Personas** para consultar lo que le corresponde pagar a cada una.
+3. En **Tarjetas → Ver movimientos**, consulta todos los cargos del mes de una tarjeta.
+4. En **Compras → Recorrer MSI**, corrige el primer mes y revisa el calendario completo.
+5. En **Finanzas**, consulta tus ingresos, gastos, fondos y saldo disponible. Después de cambios desde un asistente, pulsa **Actualizar Finanzas**.
+
 ## Diseño actual
 
 **Personas primero, en verde.** Selecciona una persona para ver su total y el desglose por tarjeta al lado; Compartir prepara su resumen. La navegación lateral se convierte en barra inferior en el iPhone. Personas, tarjetas, accesos de Polilla, respaldo y Atajo se administran desde Organizar. [Detalle y validación](docs/REDISENO.md).
@@ -29,14 +43,18 @@ La verificación cubre totales, personas, cambio de mes y pantalla móvil. Publi
 
 **La aplicación puede conectarse con Muse, mediante Polilla.** El propietario confirmó que las consultas y el registro de una compra, tras su revisión, funcionan desde WhatsApp a través de Polilla. No es un bot de WhatsApp alojado en este repositorio: el canal de voz/mensajería y la interpretación los aporta Muse.
 
-Hay dos conectores independientes:
+Hay cuatro conexiones independientes:
 
 | Conector | Permite | No permite |
 | --- | --- | --- |
 | Tarjetas Reader | Consultar personas, tarjetas, compras, cuotas y resumen por mes/persona/tarjeta | Modificar compras o pagos |
 | Tarjetas Propuestas | Preparar compras normales o MSI y consultar su estado | Confirmarlas, cambiar recurrentes o registrar pagos al banco |
+| Finanzas Reader | Consultar resumen mensual, categorías y avisos | Editar movimientos |
+| Finanzas — Edición | Consultar movimientos, editar ingresos y gastos personales, ahorro, emergencia y saldos de débito | Editar cargos de tarjetas, clasificaciones o aportaciones compartidas |
 
-El propietario revisa y confirma las propuestas en la página. Cada intención conserva un identificador para que repetir una petición no duplique la compra. Las propuestas nuevas vencen a las 12 horas. Los accesos de Polilla no caducan automáticamente y se pueden revocar desde **Accesos de Polilla**; sus tokens se muestran solo al generarlos.
+El propietario revisa y confirma las propuestas en la página. Cada intención conserva un identificador para que repetir una petición no duplique la compra. Las propuestas nuevas vencen a las 12 horas. Los accesos de Tarjetas no caducan automáticamente y se pueden revocar desde **Accesos de Polilla**; sus tokens se muestran solo al generarlos.
+
+El acceso de Finanzas — Edición es independiente y revocable, sin caducidad automática. El contrato de Finanzas Reader define su credencial de consulta por separado. La voz y WhatsApp los gestiona Muse. [Guía ilustrada de las conexiones](docs/GUIA-VISUAL.md#conectar-muse-o-polilla).
 
 Guía de conexión y ejemplos: [Muse / Polilla](docs/MUSE.md). Contratos técnicos: [lectura](docs/READER.md), [propuestas](docs/PROPOSALS.md), [accesos](docs/CONNECTIONS.md).
 
@@ -55,6 +73,14 @@ Requiere Node.js moderno (Netlify está configurado con Node 22). `npm run dev` 
 `npm run build` genera `dist`. Netlify publica esa carpeta, según `netlify.toml`; también puede cargarse el ZIP de publicación preparado localmente. Los datos se consultan con la sesión autenticada. `app/config.js` contiene únicamente configuración publicable; las claves administrativas pertenecen al servidor.
 
 La copia pública no incluye Excel, compras privadas, tokens ni respaldos. La vista local del propietario usa `data/base.json`, excluido de Git. Una instalación nueva necesita configurar su propio proyecto y su propia primera importación.
+
+## Finanzas de un vistazo
+
+El margen mensual utiliza los ingresos confirmados, los gastos y compromisos incluidos y los depósitos netos del mes en ahorro y emergencia. El saldo de débito se captura con su fecha de consulta. La clasificación reúne tus cargos y tu parte de los compartidos.
+
+![Resumen de Finanzas y avisos automáticos](docs/images/guia/04-finanzas.webp)
+
+[Entender el margen y los fondos](docs/GUIA-VISUAL.md#entender-finanzas) · [Consultar movimientos de una tarjeta](docs/GUIA-VISUAL.md#ver-todos-los-movimientos-de-una-tarjeta) · [Corregir un calendario MSI](docs/GUIA-VISUAL.md#corregir-el-calendario-de-una-compra-a-msi)
 
 ## Respaldos y recuperación
 
@@ -78,7 +104,9 @@ Para una instalación nueva, aplicar las migraciones en orden:
 10. `010_backup_legacy_paid.sql`: conserva avances históricos pagados sin dato.
 11. `011_backup_legacy_flags.sql`: conserva las marcas originales de tipo de compra.
 
-En una cuenta existente aplicar solo lo que falte. No reimportar ni sustituir compras para actualizar funciones. Desplegar también las funciones `reader` y `proposals` siguiendo sus guías; el build de Netlify no las despliega. Las tablas financieras tienen políticas por propietario; las tablas internas de conectores/propuestas no conceden acceso directo al navegador.
+Las ampliaciones de Finanzas, caducidad de propuestas y corrección de calendarios están en los archivos fechados de `supabase/migrations`, ordenados por su fecha. Compara el historial de migraciones de cada entorno antes de instalarlas.
+
+En una cuenta existente aplicar solo lo que falte. No reimportar ni sustituir compras para actualizar funciones. Desplegar también las funciones `reader`, `proposals`, `finances-reader` y `finances-manage` siguiendo sus guías; el build de Netlify no las despliega. Las tablas financieras tienen políticas por propietario; las tablas internas de conectores/propuestas no conceden acceso directo al navegador.
 
 ## Cómo interpretar un mes
 
@@ -90,7 +118,7 @@ Marcar «Pagada al banco» conserva los cargos en el desglose y no inventa impor
 
 [Auditoría del 6 de noviembre de 2026](docs/AUDIT-2026-11-06.md): alcance, pruebas, límites y prioridades. La revisión detectó dos defectos reproducibles: renovación de sesión frente a cierre en otra pestaña y conservación de archivos antiguos dentro del directorio publicado. Ambos están corregidos en el fuente; requieren publicar el frontend actualizado. Ver [mejoras preparadas y tres propuestas de diseño](docs/MEJORAS.md). La auditoría original se conserva como registro de lo observado.
 
-Prioridad: publicar el diseño B en verde con las correcciones, mantener la restauración verificada y automatizar pruebas/publicación. Después, proponer ajustes de recurrentes por voz con revisión. Las cuentas individuales para consultar una deuda quedan para una etapa posterior. Finanzas ya dispone de su primera versión de diagnóstico.
-## Finanzas personales y hogar
+El código actual incorpora movimientos mensuales por tarjeta, avisos automáticos, corrección del calendario MSI y APIs de Finanzas. Las capturas documentan esa versión. Su disponibilidad en el sitio depende del frontend publicado en Netlify.
+## Finanzas personales y gastos compartidos
 
-La sección **Finanzas** incorpora ingresos de Alonso, gastos fuera de tarjetas, aportaciones al hogar de Alonso y Fabiola, clasificación de los cargos existentes y acuerdos de reparto. Fabiola no tiene un registro de finanzas personales. Muestra tu parte del mes, el ahorro, el fondo de emergencia y los saldos de débito capturados a mano. Incluye un respaldo independiente. Consulta [la guía de Finanzas](docs/FINANZAS.md).
+Finanzas muestra los gastos personales del titular y la parte asignada de los compartidos. Permite registrar ingresos, gastos fuera de tarjetas, ahorro, emergencia y saldos de débito. Incluye un respaldo independiente. [Guía de Finanzas](docs/FINANZAS.md) · [Guía visual](docs/GUIA-VISUAL.md).
