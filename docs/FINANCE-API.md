@@ -108,3 +108,9 @@ En Compras o en el detalle de un pago, abrir Recorrer MSI, elegir Primer mes cor
 
 La API se activa en Supabase. El botón Recorrer MSI requiere publicar el ZIP de frontend actualizado en Netlify.
 
+
+## Encontrar la escritura desde un asistente
+
+La propia API publica GET /docs y GET /openapi.json, además de una descripción en su URL base. Estos recursos describen las rutas y contienen ejemplos ficticios. La lectura de movimientos y la escritura requieren el Bearer de Finanzas — Edición.
+
+Para registrar ahorro, usar POST /changes con action=upsert_entry, entry.type=expense y entry.category=savings_deposit. amountCents lleva el importe en centavos. Leer GET /state antes para obtener revision, que se envía como expectedRevision. Las llamadas desde navegador pueden usar OPTIONS; la API admite Authorization, Content-Type e Idempotency-Key.

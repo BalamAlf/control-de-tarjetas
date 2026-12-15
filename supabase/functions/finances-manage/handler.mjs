@@ -1,12 +1,34 @@
+import openapi from './openapi.mjs';
 
 const scopes=['finances:state:read','finances:entries:write','finances:debit:write'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const json=(value,status=200,headers={})=>Response.json(value,{status,headers:{'Cache-Control':'no-store',...headers}});
+const cors={
+ 'Access-Control-Allow-Origin':'*',
+ 'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+ 'Access-Control-Allow-Headers':'Authorization, Content-Type, Idempotency-Key',
+ 'Access-Control-Expose-Headers':'Retry-After'
+};
+const json=(value,status=200,headers={})=>Response.json(value,{status,headers:{'Cache-Control':'no-store',...cors,...headers}});
 const error=(status,code,message,headers={})=>json({error:{code,message}},status,headers);
 export function createFinanceManager(call){
  return async request=>{
   const url=new URL(request.url);
-  const path=url.pathname.match(/^(?:\/functions\/v1)?(?:\/finances-manage)?\/v1\/(connection|state|changes)$/)?.[1];
+  const relative=url.pathname.replace(/^(?:\/functions\/v1)?(?:\/finances-manage)?\/v1/,'').replace(/\/$/,'');
+  const metadata=['','/docs','/openapi.json'].includes(relative);
+  const known=metadata||['/connection','/state','/changes'].includes(relative);
+  if(request.method==='OPTIONS'&&known)return new Response(null,{status:204,headers:cors});
+  if(metadata){
+   if(request.method!=='GET')return error(405,'method_not_allowed','Usa GET.',{Allow:'GET'});
+   if(relative==='/openapi.json')return json(openapi);
+   return json({
+    name:'Finanzas — Edición',version:'1.0.1',documentation:openapi.servers[0].url+'/openapi.json',
+    authentication:'Bearer exclusivo ctf_manage_',routes:{connection:'GET /connection',state:'GET /state',write:'POST /changes'},
+    savings:{action:'upsert_entry',entryType:'expense',category:'savings_deposit',amountUnit:'centavos MXN'},
+    instructions:'Consultar state, usar revision como expectedRevision y enviar Idempotency-Key UUID estable durante reintentos.',
+    example:openapi.paths['/changes'].post.requestBody.content['application/json'].example
+   });
+  }
+  const path=url.pathname.replace(/\/$/,'').match(/^(?:\/functions\/v1)?(?:\/finances-manage)?\/v1\/(connection|state|changes)$/)?.[1];
   if(!path)return error(404,'not_found','Ruta desconocida.');
   const method=path==='changes'?'POST':'GET';
   if(request.method!==method)return error(405,'method_not_allowed','Método no permitido.',{Allow:method});
